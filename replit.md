@@ -32,6 +32,9 @@ Preferred communication style: Simple, everyday language.
 - Public commands for account linking and revival usage
 - Subcommand support for complex operations (revivals add/clear, stats management)
 - Button interaction support for enhanced user experience
+- **Enhanced /info Command**: Text-based display without embeds, shows stats with Minecraft fantasy background image
+- Player ranking system based on wins (Newcomer → Rising Star → Veteran → Champion)
+- Total score calculation and visual stat formatting
 
 ## Minecraft Integration
 - Multi-API approach for username-to-UUID resolution (Mojang API primary, Minetools fallback)
@@ -46,10 +49,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Auto-Response System
 - Guild-specific trigger-response pairs stored in memory and persisted to file
-- Case-insensitive message matching with substring detection
+- **Regex Pattern Support**: Triggers can be regex patterns (wrapped in `/pattern/`) for advanced matching
+- **Text Matching**: Simple case-insensitive substring matching for basic triggers
+- Pattern validation ensures regex triggers are syntactically correct before saving
 - Single response per message to prevent spam
 - Admin-only management commands: `/autorespond add`, `/autorespond remove`, `/autorespond list`
 - Each Discord server maintains its own separate set of auto-responses
+- Enhanced list display shows trigger type (Text vs Regex) for better management
 
 ## Error Handling
 - Comprehensive try-catch blocks around all async operations

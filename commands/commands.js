@@ -166,7 +166,7 @@ const commands = [
       subcommand
         .setName('add')
         .setDescription('Add a new auto-response')
-        .addStringOption(option => option.setName('trigger').setDescription('Trigger word/phrase').setRequired(true))
+        .addStringOption(option => option.setName('trigger').setDescription('Trigger word/phrase or regex pattern (/pattern/)').setRequired(true))
         .addStringOption(option => option.setName('response').setDescription('Response message').setRequired(true)))
     .addSubcommand(subcommand =>
       subcommand

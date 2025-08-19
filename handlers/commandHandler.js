@@ -259,32 +259,36 @@ async function handleInfoCommand(interaction) {
   const stats = getUserStats(targetUser.id);
   const mcData = minecraftAccounts.get(targetUser.id);
   
-  await interaction.deferReply();
-  
-  try {
-    // Check if we can use the generated background
-    const backgroundPath = path.join(__dirname, '..', 'attached_assets', 'generated_images', 'Minecraft_fantasy_background_7d0746a8.png');
-    let backgroundAttachment = null;
-    
-    if (fs.existsSync(backgroundPath)) {
-      backgroundAttachment = new AttachmentBuilder(backgroundPath, { name: 'background.png' });
-    }
-    
-    // Get rank color and info
-    const getRankColor = (rank) => {
-      const rankColors = {
-        'ADMIN': 0xFF5555,
-        'GAME_MASTER': 0x00AA00,
-        'MVP++': 0xFFAA00,
-        'MVP+': 0x55FFFF,
-        'MVP': 0x55FFFF,
-        'VIP+': 0x55FF55,
-        'VIP': 0x55FF55,
-        'Non': 0x999999
-      };
-      return rankColors[rank] || 0x5865F2;
-    };
+  // Calculate total score and player rank
+  const totalScore = stats.revivals + stats.pe + stats.wins + stats.gifts;
+  let playerRank = '🥉 Newcomer';
+  if (stats.wins >= 5) playerRank = '🌟 Champion';
+  else if (stats.wins >= 3) playerRank = '🥇 Veteran';
+  else if (stats.wins >= 1) playerRank = '🥈 Rising Star';
 
+  // Check if we can use the generated background as attachment
+  const backgroundPath = path.join(__dirname, '..', 'attached_assets', 'generated_images', 'Minecraft_fantasy_background_7d0746a8.png');
+  let backgroundAttachment = null;
+  
+  if (fs.existsSync(backgroundPath)) {
+    backgroundAttachment = new AttachmentBuilder(backgroundPath, { name: 'background.png' });
+  }
+
+  // Create text-based info with stats in background
+  let infoText = `🏰 **${targetUser.displayName}'s RGC Profile**\n`;
+  infoText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+  
+  // RGC Statistics Section
+  infoText += `📊 **RGC Statistics**\n`;
+  infoText += `🔄 **Revivals:** \`${stats.revivals}\`\n`;
+  infoText += `🎪 **Private Events:** \`${stats.pe}\`\n`;
+  infoText += `🏆 **Competition Wins:** \`${stats.wins}\`\n`;
+  infoText += `🎁 **RGC Gifts:** \`${stats.gifts}\`\n`;
+  infoText += `📈 **Total Score:** \`${totalScore}\`\n`;
+  infoText += `🎯 **Player Rank:** ${playerRank}\n\n`;
+  
+  // Minecraft Account Section
+  if (mcData) {
     const getRankDisplay = (rank) => {
       const rankPrefixes = {
         'ADMIN': '🔴 [ADMIN]',
@@ -299,69 +303,37 @@ async function handleInfoCommand(interaction) {
       return rankPrefixes[rank] || '⚪ [NON]';
     };
 
-    // Calculate total score and rank
-    const totalScore = stats.revivals + stats.pe + stats.wins + stats.gifts;
-    let playerRank = '🥉 Newcomer';
-    if (stats.wins >= 5) playerRank = '🌟 Champion';
-    else if (stats.wins >= 3) playerRank = '🥇 Veteran';
-    else if (stats.wins >= 1) playerRank = '🥈 Rising Star';
-
-    const embed = new EmbedBuilder()
-      .setColor(mcData ? getRankColor(mcData.rank) : 0x8B4513)
-      .setTitle(`📊 ${targetUser.displayName}'s RGC Profile`)
-      .setDescription(`**Welcome to the RGC Hall of Fame!**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`)
-      .setThumbnail(mcData ? mcData.skinUrl : targetUser.displayAvatarURL())
-      .addFields(
-        { name: '🔄 Revivals', value: `\`${stats.revivals}\``, inline: true },
-        { name: '🎪 Private Events', value: `\`${stats.pe}\``, inline: true },
-        { name: '🏆 Competition Wins', value: `\`${stats.wins}\``, inline: true },
-        { name: '🎁 RGC Gifts', value: `\`${stats.gifts}\``, inline: true },
-        { name: '📈 Total Score', value: `\`${totalScore}\``, inline: true },
-        { name: '🎯 Player Rank', value: playerRank, inline: true }
-      )
-      .setTimestamp()
-      .setFooter({ text: '🎮 RGC Player Database • Fantasy Minecraft Theme', iconURL: 'https://mc-heads.net/avatar/notch/32' });
-
-    // Add Minecraft account info if linked
-    if (mcData) {
-      embed.addFields(
-        { name: '\u200B', value: '**━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━**\n🎮 **Minecraft Account Information**', inline: false },
-        { name: '⚔️ Username', value: `**${mcData.username}**`, inline: true },
-        { name: '👑 Hypixel Rank', value: getRankDisplay(mcData.rank), inline: true },
-        { name: '⭐ Network Level', value: `\`${mcData.networkLevel}\``, inline: true }
-      );
-      
-      if (mcData.karma) {
-        embed.addFields({ name: '💎 Karma', value: `\`${mcData.karma.toLocaleString()}\``, inline: true });
-      }
-      if (mcData.firstLogin) {
-        embed.addFields({ name: '📅 First Login', value: mcData.firstLogin, inline: true });
-      }
-      if (mcData.lastLogin) {
-        embed.addFields({ name: '🕐 Last Login', value: mcData.lastLogin, inline: true });
-      }
-    } else {
-      embed.addFields({ 
-        name: '\u200B', 
-        value: '**━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━**\n🎮 **Minecraft Account**\n❌ Not linked\nUse `/link <username>` to connect your account!', 
-        inline: false 
-      });
+    infoText += `🎮 **Minecraft Account**\n`;
+    infoText += `⚔️ **Username:** **${mcData.username}**\n`;
+    infoText += `👑 **Hypixel Rank:** ${getRankDisplay(mcData.rank)}\n`;
+    infoText += `⭐ **Network Level:** \`${mcData.networkLevel}\`\n`;
+    
+    if (mcData.karma) {
+      infoText += `💎 **Karma:** \`${mcData.karma.toLocaleString()}\`\n`;
     }
-
-    // Add the fantasy background if available
-    if (backgroundAttachment) {
-      embed.setImage('attachment://background.png');
-      await interaction.editReply({ 
-        embeds: [embed], 
-        files: [backgroundAttachment]
-      });
-    } else {
-      await interaction.editReply({ embeds: [embed] });
+    if (mcData.firstLogin) {
+      infoText += `📅 **First Login:** ${mcData.firstLogin}\n`;
     }
+    if (mcData.lastLogin) {
+      infoText += `🕐 **Last Login:** ${mcData.lastLogin}\n`;
+    }
+  } else {
+    infoText += `🎮 **Minecraft Account**\n`;
+    infoText += `❌ **Not linked**\n`;
+    infoText += `Use \`/link <username>\` to connect your account!\n`;
+  }
+  
+  infoText += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  infoText += `🎮 *RGC Player Database • Fantasy Minecraft Theme*`;
 
-  } catch (error) {
-    console.error('Error in info command:', error);
-    await interaction.editReply({ content: '❌ There was an error generating your profile. Please try again.' });
+  // Send with background image if available
+  if (backgroundAttachment) {
+    await interaction.reply({ 
+      content: infoText,
+      files: [backgroundAttachment]
+    });
+  } else {
+    await interaction.reply({ content: infoText });
   }
 }
 
@@ -558,9 +530,23 @@ async function handleAutoRespondCommand(interaction) {
   
   switch (subcommand) {
     case 'add':
-      const trigger = interaction.options.getString('trigger').toLowerCase();
+      const trigger = interaction.options.getString('trigger');
       const response = interaction.options.getString('response');
       const guildId = interaction.guild.id;
+      
+      // Validate regex pattern if it's a regex
+      if (trigger.startsWith('/') && trigger.endsWith('/')) {
+        try {
+          const regexPattern = trigger.slice(1, -1);
+          new RegExp(regexPattern, 'i'); // Test if it's valid regex
+        } catch (error) {
+          await interaction.reply({ 
+            content: `❌ Invalid regex pattern: "${trigger}"\nError: ${error.message}`,
+            ephemeral: true 
+          });
+          return;
+        }
+      }
       
       if (!autoResponses.has(guildId)) {
         autoResponses.set(guildId, new Map());
@@ -568,19 +554,20 @@ async function handleAutoRespondCommand(interaction) {
       
       autoResponses.get(guildId).set(trigger, response);
       
+      const triggerType = trigger.startsWith('/') && trigger.endsWith('/') ? 'regex pattern' : 'text trigger';
       await interaction.reply({
-        content: `✅ Auto-response added!\n**Trigger:** ${trigger}\n**Response:** ${response}`,
+        content: `✅ Auto-response added!\n**Type:** ${triggerType}\n**Trigger:** \`${trigger}\`\n**Response:** ${response}`,
         ephemeral: true
       });
       break;
     
     case 'remove':
-      const triggerToRemove = interaction.options.getString('trigger').toLowerCase();
+      const triggerToRemove = interaction.options.getString('trigger');
       const guildResponses = autoResponses.get(interaction.guild.id);
       
       if (!guildResponses || !guildResponses.has(triggerToRemove)) {
         await interaction.reply({
-          content: '❌ Auto-response not found!',
+          content: `❌ Auto-response not found for trigger: \`${triggerToRemove}\``,
           ephemeral: true
         });
         return;
@@ -589,7 +576,7 @@ async function handleAutoRespondCommand(interaction) {
       guildResponses.delete(triggerToRemove);
       
       await interaction.reply({
-        content: `✅ Auto-response for "${triggerToRemove}" removed!`,
+        content: `✅ Auto-response for \`${triggerToRemove}\` removed!`,
         ephemeral: true
       });
       break;
@@ -599,24 +586,19 @@ async function handleAutoRespondCommand(interaction) {
       
       if (!guildAutoResponses || guildAutoResponses.size === 0) {
         await interaction.reply({
-          content: '❌ No auto-responses configured for this server.',
+          content: '📝 No auto-responses configured for this server.',
           ephemeral: true
         });
         return;
       }
       
-      const embed = new EmbedBuilder()
-        .setTitle('🤖 Auto-Responses')
-        .setColor(0x0099ff);
-      
-      let description = '';
+      let list = '📝 **Auto-Responses for this server:**\n\n';
       guildAutoResponses.forEach((response, trigger) => {
-        description += `**${trigger}** → ${response.substring(0, 50)}${response.length > 50 ? '...' : ''}\n`;
+        const triggerType = trigger.startsWith('/') && trigger.endsWith('/') ? '🔄 Regex' : '📝 Text';
+        list += `${triggerType} **Trigger:** \`${trigger}\`\n**Response:** ${response.substring(0, 100)}${response.length > 100 ? '...' : ''}\n\n`;
       });
       
-      embed.setDescription(description);
-      
-      await interaction.reply({ embeds: [embed], ephemeral: true });
+      await interaction.reply({ content: list, ephemeral: true });
       break;
   }
 }

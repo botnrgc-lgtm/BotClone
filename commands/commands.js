@@ -167,7 +167,7 @@ const commands = [
         .setName('add')
         .setDescription('Add a new auto-response')
         .addStringOption(option => option.setName('trigger').setDescription('Trigger word/phrase or regex pattern (/pattern/)').setRequired(true))
-        .addStringOption(option => option.setName('response').setDescription('Response message').setRequired(true)))
+        .addStringOption(option => option.setName('response').setDescription('Response message (prefix with "embed:" for embed response)').setRequired(true)))
     .addSubcommand(subcommand =>
       subcommand
         .setName('remove')

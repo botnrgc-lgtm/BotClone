@@ -1,0 +1,1094 @@
+const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionsBitField, EmbedBuilder, } = require('discord.js');
+require('dotenv').config();
+
+// Define slash commands
+const commands = [
+  new SlashCommandBuilder()
+    .setName('private')
+    .setDescription('Create a private channel')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addUserOption(option => 
+      option.setName('user')
+        .setDescription('The user to create channel for')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('use')
+    .setDescription('Use a revival')
+    .addUserOption(option => 
+      option.setName('user')
+        .setDescription('The user to use revival for')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('link')
+    .setDescription('Link your Minecraft account')
+    .addStringOption(option => 
+      option.setName('username')
+        .setDescription('Your Minecraft username')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('relink')
+    .setDescription('Relink your Minecraft account')
+    .addStringOption(option => 
+      option.setName('username')
+        .setDescription('Your new Minecraft username')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('revivals')
+    .setDescription('Manage revivals')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('add')
+        .setDescription('Add revivals to a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of revivals').setRequired(true)))
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('clear')
+        .setDescription('Remove revivals from a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of revivals').setRequired(true))),
+  new SlashCommandBuilder()
+    .setName('pe')
+    .setDescription('Manage private events')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('add')
+        .setDescription('Add PE to a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of PE').setRequired(true)))
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('clear')
+        .setDescription('Remove PE from a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of PE').setRequired(true))),
+  new SlashCommandBuilder()
+    .setName('wins')
+    .setDescription('Manage wins')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('add')
+        .setDescription('Add wins to a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of wins').setRequired(true)))
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('clear')
+        .setDescription('Remove wins from a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of wins').setRequired(true))),
+  new SlashCommandBuilder()
+    .setName('rg')
+    .setDescription('Manage RGC gifts')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('add')
+        .setDescription('Add RGC gifts to a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of gifts').setRequired(true)))
+    .addSubcommand(subcommand =>
+      subcommand
+        .setName('clear')
+        .setDescription('Remove RGC gifts from a user')
+        .addUserOption(option => option.setName('user').setDescription('The user').setRequired(true))
+        .addIntegerOption(option => option.setName('number').setDescription('Number of gifts').setRequired(true))),
+  new SlashCommandBuilder()
+    .setName('resetstats')
+    .setDescription('Reset all user statistics')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator),
+  new SlashCommandBuilder()
+    .setName('resetuser')
+    .setDescription('Reset statistics for a specific user')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addUserOption(option => 
+      option.setName('user')
+        .setDescription('The user to reset stats for')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('status')
+    .setDescription('Check user\'s revivals')
+    .addUserOption(option => 
+      option.setName('user')
+        .setDescription('The user to check')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('info')
+    .setDescription('Check user\'s stats')
+    .addUserOption(option => 
+      option.setName('user')
+        .setDescription('The user to check')
+        .setRequired(true)),
+  new SlashCommandBuilder()
+    .setName('leaderboard')
+    .setDescription('Show top 5 users in wins and RGC gifts')
+    .setDMPermission(false),
+  new SlashCommandBuilder()
+    .setName('help')
+    .setDescription('Show all available commands'),
+  new SlashCommandBuilder()
+    .setName('rgcinfo')
+    .setDescription('What is RGC?'),
+  new SlashCommandBuilder()
+    .setName('joiningc')
+    .setDescription('How to join RGC'),
+  new SlashCommandBuilder()
+    .setName('stats')
+    .setDescription('Edit user statistics with interactive menu')
+    .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
+    .addUserOption(option => 
+      option.setName('user')
+        .setDescription('The user to edit stats for')
+        .setRequired(true))
+];
+
+// Initialize global Maps for stats
+const userRevivals = new Map();
+const userPE = new Map();
+const userWins = new Map();
+const userGifts = new Map();
+const minecraftAccounts = new Map(); // Store Discord ID -> Minecraft data
+
+// Load initial stats
+const initialStats = {"566214525322264584":{"revivals":1,"privateEvents":0,"wins":0,"rgcGifts":0},"1117852343774486609":{"revivals":0,"privateEvents":0,"wins":3,"rgcGifts":0},"1115675561356959794":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":1},"535535009138999307":{"revivals":1,"privateEvents":0,"wins":3,"rgcGifts":0},"794203558802882562":{"revivals":0,"privateEvents":0,"wins":3,"rgcGifts":0},"640021855960432718":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"1146230303250186301":{"revivals":2,"privateEvents":0,"wins":0,"rgcGifts":3},"298917946204487683":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":48},"1315278225831628800":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":1},"361288390148227072":{"revivals":2,"privateEvents":0,"wins":1,"rgcGifts":0},"662718055503233044":{"revivals":1,"privateEvents":0,"wins":2,"rgcGifts":0},"715843016492974080":{"revivals":2,"privateEvents":0,"wins":1,"rgcGifts":0},"862909515305320461":{"revivals":0,"privateEvents":2,"wins":0,"rgcGifts":0},"1303125576969879583":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"318172905706094593":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"561902042717749258":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"782334189533003786":{"revivals":0,"privateEvents":0,"wins":3,"rgcGifts":0},"880943230995279903":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"1135589597087281282":{"revivals":2,"privateEvents":0,"wins":0,"rgcGifts":0},"1300197711064203344":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"928364471980785725":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"312594195724500992":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"353218577127571457":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"1212874051190792293":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"445758187103322123":{"revivals":0,"privateEvents":1,"wins":0,"rgcGifts":0},"1097506831217197116":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":0},"1231653512547536996":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0}};
+
+// Populate Maps with initial stats
+Object.entries(initialStats).forEach(([userId, stats]) => {
+  userRevivals.set(userId, stats.revivals);
+  userPE.set(userId, stats.privateEvents);
+  userWins.set(userId, stats.wins);
+  userGifts.set(userId, stats.rgcGifts);
+});
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent
+  ]
+});
+
+// Function to get Minecraft player data
+async function getMinecraftData(username) {
+  try {
+    console.log(`Attempting to fetch data for username: ${username}`);
+    
+    // Get UUID from username - try multiple APIs
+    let uuidData = null;
+    let uuid = null;
+    
+    // Try Mojang API first
+    try {
+      const uuidResponse = await fetch(`https://api.mojang.com/users/profiles/minecraft/${username}`);
+      if (uuidResponse.ok) {
+        uuidData = await uuidResponse.json();
+        uuid = uuidData.id;
+        console.log(`Found UUID via Mojang API: ${uuid}`);
+      }
+    } catch (error) {
+      console.log('Mojang API failed, trying alternative...');
+    }
+    
+    // If Mojang API fails, try alternative API
+    if (!uuid) {
+      try {
+        const altResponse = await fetch(`https://api.minetools.eu/uuid/${username}`);
+        if (altResponse.ok) {
+          const altData = await altResponse.json();
+          if (altData.id) {
+            uuid = altData.id.replace(/-/g, ''); // Remove dashes
+            uuidData = { name: altData.name || username, id: uuid };
+            console.log(`Found UUID via alternative API: ${uuid}`);
+          }
+        }
+      } catch (error) {
+        console.log('Alternative API also failed');
+      }
+    }
+    
+    if (!uuid || !uuidData) {
+      console.log(`No UUID found for username: ${username}`);
+      return null;
+    }
+
+    // Always return basic data even if Hypixel API fails
+    const basicData = {
+      uuid: uuid,
+      username: uuidData.name || username,
+      skinUrl: `https://mc-heads.net/avatar/${uuid}/64`,
+      rank: 'Non',
+      networkLevel: 0,
+      karma: 0,
+      firstLogin: null,
+      lastLogin: null
+    };
+
+    // Try to fetch Hypixel data if API key is available
+    if (process.env.HYPIXEL_API_KEY) {
+      try {
+        const hypixelResponse = await fetch(`https://api.hypixel.net/player?uuid=${uuid}&key=${process.env.HYPIXEL_API_KEY}`);
+        
+        if (hypixelResponse.ok) {
+          const hypixelData = await hypixelResponse.json();
+          
+          if (hypixelData.success && hypixelData.player) {
+            const player = hypixelData.player;
+            const networkLevel = Math.floor((Math.sqrt((player.networkExp || 0) + 15312.5) - 12.5) / 35);
+            const karma = player.karma || 0;
+
+            // Determine rank
+            let rank = 'Non';
+            if (player.rank === 'ADMIN' || player.rank === 'GAME_MASTER') {
+              rank = player.rank;
+            } else if (player.monthlyPackageRank === 'SUPERSTAR') {
+              rank = 'MVP++';
+            } else if (player.newPackageRank === 'MVP_PLUS') {
+              rank = 'MVP+';
+            } else if (player.newPackageRank === 'MVP') {
+              rank = 'MVP';
+            } else if (player.newPackageRank === 'VIP_PLUS') {
+              rank = 'VIP+';
+            } else if (player.newPackageRank === 'VIP') {
+              rank = 'VIP';
+            }
+
+            // Get formatted dates
+            const firstLogin = player.firstLogin ? new Date(player.firstLogin).toLocaleDateString() : null;
+            const lastLogin = player.lastLogin ? new Date(player.lastLogin).toLocaleDateString() : null;
+
+            return {
+              ...basicData,
+              rank: rank,
+              networkLevel: networkLevel,
+              karma: karma,
+              firstLogin: firstLogin,
+              lastLogin: lastLogin
+            };
+          }
+        }
+      } catch (error) {
+        console.log('Hypixel API failed, returning basic data:', error.message);
+      }
+    } else {
+      console.log('No Hypixel API key found, returning basic Minecraft data');
+    }
+
+    return basicData;
+  } catch (error) {
+    console.error('Error fetching Minecraft data:', error);
+    return null;
+  }
+}
+
+// Save state when bot is stopping
+process.on('SIGINT', () => {
+  const data = {
+    revivals: Object.fromEntries(userRevivals),
+    pe: Object.fromEntries(userPE),
+    wins: Object.fromEntries(userWins),
+    gifts: Object.fromEntries(userGifts),
+    minecraft: Object.fromEntries(minecraftAccounts)
+  };
+  require('fs').writeFileSync('userdata.json', JSON.stringify(data));
+  process.exit();
+});
+
+// Load state when bot starts
+try {
+  const savedData = require('fs').readFileSync('userdata.json', 'utf8');
+  const data = JSON.parse(savedData);
+  Object.entries(data.revivals || {}).forEach(([userId, count]) => userRevivals.set(userId, count));
+  Object.entries(data.pe || {}).forEach(([userId, count]) => userPE.set(userId, count));
+  Object.entries(data.wins || {}).forEach(([userId, count]) => userWins.set(userId, count));
+  Object.entries(data.gifts || {}).forEach(([userId, count]) => userGifts.set(userId, count));
+  Object.entries(data.minecraft || {}).forEach(([userId, mcData]) => minecraftAccounts.set(userId, mcData));
+} catch (err) {
+  console.log('No saved data found');
+}
+
+// Save data periodically
+setInterval(() => {
+  const data = {
+    revivals: Object.fromEntries(userRevivals),
+    pe: Object.fromEntries(userPE),
+    wins: Object.fromEntries(userWins),
+    gifts: Object.fromEntries(userGifts),
+    minecraft: Object.fromEntries(minecraftAccounts)
+  };
+  require('fs').writeFileSync('userdata.json', JSON.stringify(data));
+  console.log('Data auto-saved');
+}, 300000);
+
+client.once('ready', async () => {
+  console.log('Bot is ready!');
+  client.user.setActivity('Housing RGC', { type: 'Playing' });
+
+  try {
+    console.log('Started refreshing application (/) commands.');
+    const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN);
+
+    // Force clear and re-register all commands
+    await rest.put(
+      Routes.applicationGuildCommands(client.user.id, process.env.GUILD_ID),
+      { body: [] }
+    );
+
+    // Register commands with proper permissions
+    const commandData = commands.map(cmd => {
+      const jsonData = cmd.toJSON();
+      if (cmd.defaultMemberPermissions) {
+        jsonData.default_member_permissions = cmd.defaultMemberPermissions.toString();
+      }
+      return jsonData;
+    });
+
+    await rest.put(
+      Routes.applicationGuildCommands(client.user.id, process.env.GUILD_ID),
+      { body: commandData }
+    );
+
+    console.log(`Successfully registered ${commandData.length} commands for guild.`);
+  } catch (error) {
+    console.error('Error refreshing commands:', error);
+    console.log('Make sure your bot token is set correctly in the environment variables.');
+  }
+});
+
+// Handle slash commands
+client.on('interactionCreate', async interaction => {
+  if (!interaction.isCommand() || !interaction.guild) return;
+
+  const { commandName } = interaction;
+
+  if (commandName === 'link') {
+    await interaction.deferReply();
+    const username = interaction.options.getString('username');
+
+    const mcData = await getMinecraftData(username);
+    if (!mcData) {
+      return await interaction.editReply({
+        embeds: [new EmbedBuilder()
+          .setColor(0xFF0000)
+          .setTitle('❌ Player Not Found')
+          .setDescription(`Could not find Minecraft account: **${username}**\n\n**Possible reasons:**\n• Username doesn't exist\n• Username spelling is incorrect\n• Mojang API is temporarily down\n\n**Please check:**\n• Make sure the username is spelled correctly\n• Try again in a few minutes if the API is down`)
+          .setTimestamp()]
+      });
+    }
+
+    minecraftAccounts.set(interaction.user.id, mcData);
+
+    const embed = new EmbedBuilder()
+      .setColor(0x00FF00)
+      .setTitle('✅ Account Linked Successfully!')
+      .setDescription(`Your Discord account has been linked to **${mcData.username}**`)
+      .setThumbnail(mcData.skinUrl)
+      .addFields(
+        { name: '🎮 Minecraft Username', value: mcData.username, inline: true },
+        { name: '👑 Hypixel Rank', value: mcData.rank, inline: true },
+        { name: '⭐ Network Level', value: mcData.networkLevel.toString(), inline: true }
+      )
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.editReply({ embeds: [embed] });
+  }
+  else if (commandName === 'relink') {
+    await interaction.deferReply();
+    const username = interaction.options.getString('username');
+
+    const mcData = await getMinecraftData(username);
+    if (!mcData) {
+      return await interaction.editReply({
+        embeds: [new EmbedBuilder()
+          .setColor(0xFF0000)
+          .setTitle('❌ Player Not Found')
+          .setDescription(`Could not find Minecraft account: **${username}**\n\n**Possible reasons:**\n• Username doesn't exist\n• Username spelling is incorrect\n• Mojang API is temporarily down\n\n**Please check:**\n• Make sure the username is spelled correctly\n• Try again in a few minutes if the API is down`)
+          .setTimestamp()]
+      });
+    }
+
+    minecraftAccounts.set(interaction.user.id, mcData);
+
+    const embed = new EmbedBuilder()
+      .setColor(0x00FF00)
+      .setTitle('✅ Account Relinked Successfully!')
+      .setDescription(`Your Discord account has been relinked to **${mcData.username}**`)
+      .setThumbnail(mcData.skinUrl)
+      .addFields(
+        { name: '🎮 Minecraft Username', value: mcData.username, inline: true },
+        { name: '👑 Hypixel Rank', value: mcData.rank, inline: true },
+        { name: '⭐ Network Level', value: mcData.networkLevel.toString(), inline: true }
+      )
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.editReply({ embeds: [embed] });
+  }
+  else if (commandName === 'private') {
+    try {
+      const targetUser = interaction.options.getUser('user');
+      const channelName = `private-${targetUser.username.toLowerCase()}`;
+
+      const channel = await interaction.guild.channels.create({
+        name: channelName,
+        type: ChannelType.GuildText,
+        permissionOverwrites: [
+          {
+            id: interaction.guild.id,
+            deny: [PermissionsBitField.Flags.ViewChannel],
+          },
+          {
+            id: targetUser.id,
+            allow: [PermissionsBitField.Flags.ViewChannel],
+          },
+          {
+            id: interaction.user.id,
+            allow: [PermissionsBitField.Flags.ViewChannel],
+          }
+        ]
+      });
+
+      const row = new ActionRowBuilder()
+        .addComponents(
+          new ButtonBuilder()
+            .setCustomId('delete_channel')
+            .setLabel('Delete Channel')
+            .setStyle(ButtonStyle.Danger),
+        );
+
+      await channel.send({ content: 'Click the button below to delete this channel when finished:', components: [row] });
+
+      const embed = new EmbedBuilder()
+        .setColor(0x00FF00)
+        .setTitle('✅ Private Channel Created!')
+        .setDescription(`Private channel created for ${targetUser.username}!`)
+        .addFields({ name: '📍 Channel', value: `${channel}`, inline: true })
+        .setTimestamp()
+        .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+      await interaction.reply({ embeds: [embed] });
+
+      const collector = channel.createMessageComponentCollector();
+      collector.on('collect', async i => {
+        if (i.customId === 'delete_channel') {
+          try {
+            await channel.delete();
+          } catch (error) {
+            console.error('Error deleting channel:', error);
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error in /private command:', error);
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Error')
+        .setDescription('Failed to create private channel. Make sure I have the necessary permissions!')
+        .setTimestamp();
+      await interaction.reply({ embeds: [errorEmbed] });
+    }
+  }
+  else if (commandName === 'status') {
+    await interaction.deferReply();
+    const user = interaction.options.getUser('user');
+    const revivals = userRevivals.get(user.id) || 0;
+    const mcData = minecraftAccounts.get(user.id);
+
+    // Add artificial delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    const embed = new EmbedBuilder()
+      .setColor(0x5865F2)
+      .setTitle('🔄 Revival Status')
+      .setDescription(`**${user.username}**'s revival information`)
+      .addFields({ name: '🔄 Revivals', value: revivals.toString(), inline: true })
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    if (mcData) {
+      embed.setThumbnail(mcData.skinUrl);
+      embed.addFields({ name: '🎮 Minecraft Account', value: mcData.username, inline: true });
+    }
+
+    await interaction.editReply({ embeds: [embed] });
+  }
+  else if (commandName === 'info') {
+    await interaction.deferReply();
+    const user = interaction.options.getUser('user');
+    const revivals = userRevivals.get(user.id) || 0;
+    const pe = userPE.get(user.id) || 0;
+    const wins = userWins.get(user.id) || 0;
+    const gifts = userGifts.get(user.id) || 0;
+    const mcData = minecraftAccounts.get(user.id);
+
+    // Add artificial delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Get rank color based on Hypixel rank
+    const getRankColor = (rank) => {
+      const rankColors = {
+        'ADMIN': 0xFF5555,
+        'GAME_MASTER': 0x00AA00,
+        'MVP++': 0xFFAA00,
+        'MVP+': 0x55FFFF,
+        'MVP': 0x55FFFF,
+        'VIP+': 0x55FF55,
+        'VIP': 0x55FF55,
+        'Non': 0x999999
+      };
+      return rankColors[rank] || 0x5865F2;
+    };
+
+    // Get rank display with prefix
+    const getRankDisplay = (rank) => {
+      const rankPrefixes = {
+        'ADMIN': '🔴 [ADMIN]',
+        'GAME_MASTER': '🟢 [GM]',
+        'MVP++': '🟡 [MVP++]',
+        'MVP+': '🔵 [MVP+]',
+        'MVP': '🔵 [MVP]',
+        'VIP+': '🟢 [VIP+]',
+        'VIP': '🟢 [VIP]',
+        'Non': '⚪ [NON]'
+      };
+      return rankPrefixes[rank] || '⚪ [NON]';
+    };
+
+    const embed = new EmbedBuilder()
+      .setColor(mcData ? getRankColor(mcData.rank) : 0x000000)
+      .setTitle(`📊 Player Statistics`)
+      .setDescription(`**${user.username}**'s complete profile and achievements`)
+      .addFields(
+        { name: '🔄 Revivals', value: `\`${revivals}\``, inline: true },
+        { name: '🎪 Private Events', value: `\`${pe}\``, inline: true },
+        { name: '🏆 Competition Wins', value: `\`${wins}\``, inline: true },
+        { name: '🎁 RGC Gifts', value: `\`${gifts}\``, inline: true },
+        { name: '📈 Total Score', value: `\`${revivals + pe + wins + gifts}\``, inline: true },
+        { name: '🎯 Rank Status', value: wins >= 5 ? '🌟 **Champion**' : wins >= 3 ? '🥇 **Veteran**' : wins >= 1 ? '🥈 **Rising Star**' : '🥉 **Newcomer**', inline: true }
+      )
+      .setTimestamp()
+      .setFooter({ text: '🎮 RGC Player Database', iconURL: client.user.displayAvatarURL() });
+
+    if (mcData) {
+      embed.setThumbnail(mcData.skinUrl);
+      embed.addFields(
+        { name: '🎮 Minecraft Account', value: `**${mcData.username}**`, inline: true },
+        { name: '👑 Hypixel Rank', value: getRankDisplay(mcData.rank), inline: true },
+        { name: '⭐ Network Level', value: `\`${mcData.networkLevel}\``, inline: true }
+      );
+      if (mcData.karma) {
+        embed.addFields({ name: '💎 Karma', value: `\`${mcData.karma.toLocaleString()}\``, inline: true });
+      }
+    } else {
+      embed.addFields({ name: '🎮 Minecraft Account', value: '❌ Not linked\nUse `/link <username>` to connect your account!', inline: false });
+    }
+
+    await interaction.editReply({ embeds: [embed] });
+  }
+  else if (commandName === 'leaderboard') {
+    const winsArray = Array.from(userWins.entries())
+      .sort(([,a],[,b]) => b-a)
+      .slice(0,5);
+    const giftsArray = Array.from(userGifts.entries())
+      .sort(([,a],[,b]) => b-a)
+      .slice(0,5);
+
+    let winsLeaderboard = "";
+    let giftsLeaderboard = "";
+
+    const medals = ['🥇', '🥈', '🥉', '🏅', '🎖️'];
+    const rankEmojis = ['👑', '💎', '⭐', '🌟', '✨'];
+
+    for (let i = 0; i < winsArray.length; i++) {
+      const user = await client.users.fetch(winsArray[i][0]);
+      if (user) {
+        const medal = medals[i];
+        const rankEmoji = rankEmojis[i];
+        winsLeaderboard += `${medal} ${rankEmoji} **${user.username}**: \`${winsArray[i][1]}\` wins\n`;
+      }
+    }
+
+    for (let i = 0; i < giftsArray.length; i++) {
+      const user = await client.users.fetch(giftsArray[i][0]);
+      if (user) {
+        const medal = medals[i];
+        const rankEmoji = rankEmojis[i];
+        giftsLeaderboard += `${medal} ${rankEmoji} **${user.username}**: \`${giftsArray[i][1]}\` gifts\n`;
+      }
+    }
+
+    const embed = new EmbedBuilder()
+      .setColor(0xFFD700)
+      .setTitle('🏆 RGC Championship Leaderboards 🏆')
+      .setDescription('🌟 **Hall of Fame - Top RGC Competitors!** 🌟\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+      .addFields(
+        { 
+          name: '🏆 🔥 **TOP 5 WINS** 🔥 🏆', 
+          value: winsLeaderboard || '❌ No data available', 
+          inline: false 
+        },
+        { 
+          name: '🎁 💰 **TOP 5 RGC GIFTS** 💰 🎁', 
+          value: giftsLeaderboard || '❌ No data available', 
+          inline: false 
+        }
+      )
+      .setTimestamp()
+      .setFooter({ 
+        text: '🎮 RGC Bot • Updated every 5 minutes', 
+        iconURL: client.user.displayAvatarURL() 
+      });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+  else if (commandName === 'help') {
+    const embed = new EmbedBuilder()
+      .setColor(0x5865F2)
+      .setTitle('📋 RGC Bot Commands')
+      .setDescription('Here are all the available commands:')
+      .addFields(
+        { 
+          name: '📊 User Commands', 
+          value: '`/status @user` - Check user\'s revivals\n`/info @user` - Check user\'s complete stats\n`/leaderboard` - Show top 5 users\n`/link <username>` - Link your Minecraft account\n`/relink <username>` - Relink your Minecraft account\n`/use @user` - Use a revival to create a private channel', 
+          inline: false 
+        },
+        { 
+          name: '👑 Admin Commands', 
+          value: '`/resetstats` - Reset all user statistics\n`/resetuser @user` - Reset specific user statistics\n`/stats @user` - Interactive stats editor\n`/revivals add/clear <number> @user` - Manage revivals\n`/pe add/clear <number> @user` - Manage private events\n`/wins add/clear <number> @user` - Manage wins\n`/rg add/clear <number> @user` - Manage RGC gifts\n`/private @user` - Create private channel', 
+          inline: false 
+        },
+        { 
+          name: '❓ Information Commands', 
+          value: '`/rgcinfo` - What is RGC?\n`/joiningc` - How to join RGC\n`/help` - Show this help menu', 
+          inline: false 
+        }
+      )
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+  else if (commandName === 'rgcinfo') {
+    const embed = new EmbedBuilder()
+      .setColor(0x00FF7F)
+      .setTitle('🎮 What is RGC?')
+      .setDescription('_*Rank Gift Competitions*_ (RGC) is a Hypixel Housing community that hosts exciting competitions every couple of weeks, where winners receive rank-ups (as well as other prizes). Each event features multiple competitions, which crown multiple winners each time. The RGC team is always brainstorming and developing new event games, such as red-rover, parkour, PvP, Squid Games, paintball, and even competitor-suggested ideas!')
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+  else if (commandName === 'joiningc') {
+    const embed = new EmbedBuilder()
+      .setColor(0x00FF7F)
+      .setTitle('🚪 How to Join RGC')
+      .setDescription('To join RGC, go to housing lobby and type `/visit deuceyboy`')
+      .addFields({ name: '📍 Quick Access', value: 'Use the command `/visit deuceyboy` in any Hypixel lobby!', inline: false })
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+  else if (commandName === 'resetstats') {
+    if (!interaction.member.permissions.has("Administrator")) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Access Denied')
+        .setDescription('You need Administrator permissions to use this command!')
+        .setTimestamp();
+      return interaction.reply({ embeds: [errorEmbed] });
+    }
+
+    userRevivals.clear();
+    userPE.clear();
+    userWins.clear();
+    userGifts.clear();
+
+    const embed = new EmbedBuilder(0x00FF00)
+      .setTitle('✅ Statistics Reset')
+      .setDescription('All user statistics have been reset!')
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+  else if (commandName === 'resetuser') {
+    if (!interaction.member.permissions.has("Administrator")) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Access Denied')
+        .setDescription('You need Administrator permissions to use this command!')
+        .setTimestamp();
+      return interaction.reply({ embeds: [errorEmbed] });
+    }
+
+    const user = interaction.options.getUser('user');
+    userRevivals.delete(user.id);
+    userPE.delete(user.id);
+    userWins.delete(user.id);
+    userGifts.delete(user.id);
+
+    const embed = new EmbedBuilder()
+      .setColor(0x00FF00)
+      .setTitle('✅ User Statistics Reset')
+      .setDescription(`All statistics for **${user.username}** have been reset!`)
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+  else if (commandName === 'stats') {
+    if (!interaction.member.permissions.has('Administrator')) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Access Denied')
+        .setDescription('You need Administrator permissions to use this command!')
+        .setTimestamp();
+      return interaction.reply({ embeds: [errorEmbed] });
+    }
+
+    const targetUser = interaction.options.getUser('user');
+    const mcData = minecraftAccounts.get(targetUser.id);
+
+    const embed = new EmbedBuilder()
+      .setColor(0x5865F2)
+      .setTitle('📊 Stats Editor')
+      .setDescription(`Select what you want to edit for **${targetUser.username}**`)
+      .addFields(
+        { name: '🔄 Current Revivals', value: `${userRevivals.get(targetUser.id) || 0}`, inline: true },
+        { name: '🎪 Current Private Events', value: `${userPE.get(targetUser.id) || 0}`, inline: true },
+        { name: '🏆 Current Wins', value: `${userWins.get(targetUser.id) || 0}`, inline: true },
+        { name: '🎁 Current RGC Gifts', value: `${userGifts.get(targetUser.id) || 0}`, inline: true }
+      )
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    if (mcData) {
+      embed.setThumbnail(mcData.skinUrl);
+    }
+
+    const row = new ActionRowBuilder()
+      .addComponents(
+        new ButtonBuilder()
+          .setCustomId(`stats_revivals_${targetUser.id}`)
+          .setLabel('🔄 Revivals')
+          .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+          .setCustomId(`stats_pe_${targetUser.id}`)
+          .setLabel('🎪 Private Events')
+          .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+          .setCustomId(`stats_wins_${targetUser.id}`)
+          .setLabel('🏆 Wins')
+          .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+          .setCustomId(`stats_rg_${targetUser.id}`)
+          .setLabel('🎁 RGC Gifts')
+          .setStyle(ButtonStyle.Primary)
+      );
+
+    await interaction.reply({ embeds: [embed], components: [row] });
+  }
+  else if (commandName === 'use') {
+    try {
+      const targetUser = interaction.options.getUser('user');
+      const revivals = userRevivals.get(targetUser.id) || 0;
+
+      if (!revivals || revivals <= 0) {
+        const errorEmbed = new EmbedBuilder()
+          .setColor(0xFF0000)
+          .setTitle('❌ No Revivals Available')
+          .setDescription(`**${targetUser.username}** has no revivals to use!`)
+          .setTimestamp();
+        return await interaction.reply({ embeds: [errorEmbed] });
+      }
+
+      const channelName = `revival-${targetUser.username.toLowerCase()}`;
+      const channel = await interaction.guild.channels.create({
+        name: channelName,
+        type: ChannelType.GuildText,
+        permissionOverwrites: [
+          {
+            id: interaction.guild.id,
+            deny: [PermissionsBitField.Flags.ViewChannel],
+          },
+          {
+            id: targetUser.id,
+            allow: [PermissionsBitField.Flags.ViewChannel],
+          }
+        ]
+      });
+
+      const row = new ActionRowBuilder()
+        .addComponents(
+          new ButtonBuilder()
+            .setCustomId('delete_channel')
+            .setLabel('Delete Channel')
+            .setStyle(ButtonStyle.Danger),
+        );
+
+      await channel.send({ content: 'Click the button below to delete this channel when finished:', components: [row] });
+
+      userRevivals.set(targetUser.id, revivals - 1);
+
+      const embed = new EmbedBuilder()
+        .setColor(0x00FF00)
+        .setTitle('🔄 Revival Used!')
+        .setDescription(`Revival channel created for **${targetUser.username}**!`)
+        .addFields(
+          { name: '📍 Channel', value: `${channel}`, inline: true },
+          { name: '🔄 Remaining Revivals', value: `${revivals - 1}`, inline: true }
+        )
+        .setTimestamp()
+        .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+      await interaction.reply({ embeds: [embed] });
+
+      const collector = channel.createMessageComponentCollector();
+      collector.on('collect', async i => {
+        if (i.customId === 'delete_channel') {
+          try {
+            await channel.delete();
+          } catch (error) {
+            console.error('Error deleting channel:', error);
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error in /use command:', error);
+      if (!interaction.replied) {
+        const errorEmbed = new EmbedBuilder()
+          .setColor(0xFF0000)
+          .setTitle('❌ Error')
+          .setDescription('Failed to create revival channel. Make sure I have the necessary permissions!')
+          .setTimestamp();
+        await interaction.reply({ embeds: [errorEmbed] });
+      }
+    }
+  }
+});
+
+client.on('interactionCreate', async interaction => {
+  if (!interaction.isCommand() || !interaction.guild) return;
+
+  const { commandName } = interaction;
+
+  if (commandName === 'revivals' || commandName === 'pe' || commandName === 'wins' || commandName === 'rg') {
+    if (!interaction.member.permissions.has('Administrator')) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Access Denied')
+        .setDescription('You need Administrator permissions to use this command!')
+        .setTimestamp();
+      return interaction.reply({ embeds: [errorEmbed] });
+    }
+
+    const subcommand = interaction.options.getSubcommand();
+    const user = interaction.options.getUser('user');
+    const number = interaction.options.getInteger('number');
+
+    // Fix null handling
+    if (!number || number < 1) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Invalid Number')
+        .setDescription('Please provide a valid number (1 or greater)!')
+        .setTimestamp();
+      return interaction.reply({ embeds: [errorEmbed] });
+    }
+
+    const statsMap = {
+      'revivals': userRevivals,
+      'pe': userPE,
+      'wins': userWins,
+      'rg': userGifts
+    };
+
+    const statsNames = {
+      'revivals': 'Revivals',
+      'pe': 'Private Events',
+      'wins': 'Wins',
+      'rg': 'RGC Gifts'
+    };
+
+    const statsEmojis = {
+      'revivals': '🔄',
+      'pe': '🎪',
+      'wins': '🏆',
+      'rg': '🎁'
+    };
+
+    const map = statsMap[commandName];
+    const statName = statsNames[commandName];
+    const emoji = statsEmojis[commandName];
+
+    const currentValue = map.get(user.id) || 0;
+    const newValue = subcommand === 'add' ? 
+      currentValue + number : 
+      Math.max(0, currentValue - number);
+
+    map.set(user.id, newValue);
+
+    // Get player skin if linked
+    const mcData = minecraftAccounts.get(user.id);
+
+    const embed = new EmbedBuilder()
+      .setColor(subcommand === 'add' ? 0x00FF00 : 0xFF6B00)
+      .setTitle(`${emoji} ${statName} ${subcommand === 'add' ? 'Added' : 'Removed'}`)
+      .setDescription(`Successfully ${subcommand === 'add' ? 'added' : 'removed'} **${number}** ${statName.toLowerCase()} ${subcommand === 'add' ? 'to' : 'from'} **${user.username}**`)
+      .addFields({ name: `${emoji} Total ${statName}`, value: `**${newValue}**`, inline: true })
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    if (mcData) {
+      embed.setThumbnail(mcData.skinUrl);
+      embed.addFields({ name: '🎮 Minecraft Account', value: mcData.username, inline: true });
+    }
+
+    await interaction.reply({ embeds: [embed] });
+  }
+});
+
+// Handle button interactions for stats editor
+client.on('interactionCreate', async interaction => {
+  if (!interaction.isButton()) return;
+
+  if (interaction.customId.startsWith('stats_')) {
+    if (!interaction.member.permissions.has('Administrator')) {
+      const errorEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('❌ Access Denied')
+        .setDescription('You need Administrator permissions to use this!')
+        .setTimestamp();
+      return interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+    }
+
+    const [, statType, userId] = interaction.customId.split('_');
+    const targetUser = await client.users.fetch(userId);
+
+    const statsInfo = {
+      'revivals': { name: 'Revivals', emoji: '🔄', map: userRevivals },
+      'pe': { name: 'Private Events', emoji: '🎪', map: userPE },
+      'wins': { name: 'Wins', emoji: '🏆', map: userWins },
+      'rg': { name: 'RGC Gifts', emoji: '🎁', map: userGifts }
+    };
+
+    const statInfo = statsInfo[statType];
+    const currentValue = statInfo.map.get(userId) || 0;
+
+    const embed = new EmbedBuilder()
+      .setColor(0x5865F2)
+      .setTitle(`${statInfo.emoji} Edit ${statInfo.name}`)
+      .setDescription(`Current ${statInfo.name}: **${currentValue}**\n\nChoose an action for **${targetUser.username}**:`)
+      .setTimestamp()
+      .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+    const row = new ActionRowBuilder()
+      .addComponents(
+        new ButtonBuilder()
+          .setCustomId(`add_${statType}_${userId}`)
+          .setLabel('➕ Add')
+          .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+          .setCustomId(`remove_${statType}_${userId}`)
+          .setLabel('➖ Remove')
+          .setStyle(ButtonStyle.Danger),
+        new ButtonBuilder()
+          .setCustomId(`cancel_${userId}`)
+          .setLabel('❌ Cancel')
+          .setStyle(ButtonStyle.Secondary)
+      );
+
+    await interaction.update({ embeds: [embed], components: [row] });
+  }
+
+  if (interaction.customId.startsWith('add_') || interaction.customId.startsWith('remove_')) {
+    const [action, statType, userId] = interaction.customId.split('_');
+    const targetUser = await client.users.fetch(userId);
+
+    const embed = new EmbedBuilder()
+      .setColor(0xFFD700)
+      .setTitle('🔢 Enter Number')
+      .setDescription(`How many would you like to ${action} ${action === 'add' ? 'to' : 'from'} **${targetUser.username}**?\n\nPlease type a number in chat.`)
+      .setTimestamp()
+      .setFooter({ text: 'You have 30 seconds to respond', iconURL: client.user.displayAvatarURL() });
+
+    await interaction.update({ embeds: [embed], components: [] });
+
+    const filter = (m) => m.author.id === interaction.user.id && !isNaN(m.content) && parseInt(m.content) > 0;
+
+    try {
+      const collected = await interaction.channel.awaitMessages({ filter, max: 1, time: 30000, errors: ['time'] });
+      const number = parseInt(collected.first().content);
+
+      // Delete the user's message
+      try {
+        await collected.first().delete();
+      } catch (error) {
+        console.log('Could not delete message');
+      }
+
+      const statsInfo = {
+        'revivals': { name: 'Revivals', emoji: '🔄', map: userRevivals },
+        'pe': { name: 'Private Events', emoji: '🎪', map: userPE },
+        'wins': { name: 'Wins', emoji: '🏆', map: userWins },
+        'rg': { name: 'RGC Gifts', emoji: '🎁', map: userGifts }
+      };
+
+      const statInfo = statsInfo[statType];
+      const currentValue = statInfo.map.get(userId) || 0;
+      const newValue = action === 'add' ? 
+        currentValue + number : 
+        Math.max(0, currentValue - number);
+
+      statInfo.map.set(userId, newValue);
+
+      const mcData = minecraftAccounts.get(userId);
+
+      const successEmbed = new EmbedBuilder()
+        .setColor(action === 'add' ? 0x00FF00 : 0xFF6B00)
+        .setTitle(`${statInfo.emoji} ${statInfo.name} ${action === 'add' ? 'Added' : 'Removed'}`)
+        .setDescription(`Successfully ${action === 'add' ? 'added' : 'removed'} **${number}** ${statInfo.name.toLowerCase()} ${action === 'add' ? 'to' : 'from'} **${targetUser.username}**`)
+        .addFields({ name: `${statInfo.emoji} Total ${statInfo.name}`, value: `**${newValue}**`, inline: true })
+        .setTimestamp()
+        .setFooter({ text: 'RGC Bot', iconURL: client.user.displayAvatarURL() });
+
+      if (mcData) {
+        successEmbed.setThumbnail(mcData.skinUrl);
+        successEmbed.addFields({ name: '🎮 Minecraft Account', value: mcData.username, inline: true });
+      }
+
+      await interaction.editReply({ embeds: [successEmbed], components: [] });
+
+    } catch (error) {
+      const timeoutEmbed = new EmbedBuilder()
+        .setColor(0xFF0000)
+        .setTitle('⏰ Timeout')
+        .setDescription('You took too long to respond. Please try again.')
+        .setTimestamp();
+
+      await interaction.editReply({ embeds: [timeoutEmbed], components: [] });
+    }
+  }
+
+  if (interaction.customId.startsWith('cancel_')) {
+    const embed = new EmbedBuilder()
+      .setColor(0x6C757D)
+      .setTitle('❌ Cancelled')
+      .setDescription('Stats editing has been cancelled.')
+      .setTimestamp();
+
+    await interaction.update({ embeds: [embed], components: [] });
+  }
+});
+
+client.on('messageCreate', message => {
+  if (message.content === 'ping') {
+    message.channel.send('pong');
+  }
+});
+
+client.login(process.env.DISCORD_BOT_TOKEN);

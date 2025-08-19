@@ -25,12 +25,15 @@ client.once('ready', async () => {
   try {
     console.log('Started refreshing application (/) commands.');
     
-    await rest.put(
-      Routes.applicationCommands(client.user.id),
-      { body: commands.map(command => command.toJSON()) },
-    );
+    // Register commands globally or to specific guild
+    const route = process.env.GUILD_ID 
+      ? Routes.applicationGuildCommands(client.user.id, process.env.GUILD_ID)
+      : Routes.applicationCommands(client.user.id);
     
-    console.log('Successfully reloaded application (/) commands.');
+    await rest.put(route, { body: commands.map(command => command.toJSON()) });
+    
+    const scope = process.env.GUILD_ID ? 'guild' : 'global';
+    console.log(`Successfully reloaded application (/) commands (${scope}).`);
   } catch (error) {
     console.error('Error registering commands:', error);
   }

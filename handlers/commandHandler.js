@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionsBitField } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionsBitField, AttachmentBuilder } = require('discord.js');
 const { getMinecraftData } = require('../utils/minecraftApi');
 const { 
   userRevivals, 
@@ -12,6 +12,8 @@ const {
   resetAllStats,
   resetUserStats 
 } = require('../utils/dataManager');
+const path = require('path');
+const fs = require('fs');
 
 async function handleCommand(interaction, client) {
   const { commandName } = interaction;
@@ -255,20 +257,112 @@ async function handleStatusCommand(interaction) {
 async function handleInfoCommand(interaction) {
   const targetUser = interaction.options.getUser('user');
   const stats = getUserStats(targetUser.id);
+  const mcData = minecraftAccounts.get(targetUser.id);
   
-  const embed = new EmbedBuilder()
-    .setTitle(`${targetUser.displayName}'s Statistics`)
-    .setThumbnail(targetUser.displayAvatarURL())
-    .addFields(
-      { name: 'Revivals', value: stats.revivals.toString(), inline: true },
-      { name: 'Private Events', value: stats.pe.toString(), inline: true },
-      { name: 'Wins', value: stats.wins.toString(), inline: true },
-      { name: 'RGC Gifts', value: stats.gifts.toString(), inline: true }
-    )
-    .setColor(0x0099ff)
-    .setTimestamp();
+  await interaction.deferReply();
   
-  await interaction.reply({ embeds: [embed] });
+  try {
+    // Check if we can use the generated background
+    const backgroundPath = path.join(__dirname, '..', 'attached_assets', 'generated_images', 'Minecraft_fantasy_background_7d0746a8.png');
+    let backgroundAttachment = null;
+    
+    if (fs.existsSync(backgroundPath)) {
+      backgroundAttachment = new AttachmentBuilder(backgroundPath, { name: 'background.png' });
+    }
+    
+    // Get rank color and info
+    const getRankColor = (rank) => {
+      const rankColors = {
+        'ADMIN': 0xFF5555,
+        'GAME_MASTER': 0x00AA00,
+        'MVP++': 0xFFAA00,
+        'MVP+': 0x55FFFF,
+        'MVP': 0x55FFFF,
+        'VIP+': 0x55FF55,
+        'VIP': 0x55FF55,
+        'Non': 0x999999
+      };
+      return rankColors[rank] || 0x5865F2;
+    };
+
+    const getRankDisplay = (rank) => {
+      const rankPrefixes = {
+        'ADMIN': '🔴 [ADMIN]',
+        'GAME_MASTER': '🟢 [GM]',
+        'MVP++': '🟡 [MVP++]',
+        'MVP+': '🔵 [MVP+]',
+        'MVP': '🔵 [MVP]',
+        'VIP+': '🟢 [VIP+]',
+        'VIP': '🟢 [VIP]',
+        'Non': '⚪ [NON]'
+      };
+      return rankPrefixes[rank] || '⚪ [NON]';
+    };
+
+    // Calculate total score and rank
+    const totalScore = stats.revivals + stats.pe + stats.wins + stats.gifts;
+    let playerRank = '🥉 Newcomer';
+    if (stats.wins >= 5) playerRank = '🌟 Champion';
+    else if (stats.wins >= 3) playerRank = '🥇 Veteran';
+    else if (stats.wins >= 1) playerRank = '🥈 Rising Star';
+
+    const embed = new EmbedBuilder()
+      .setColor(mcData ? getRankColor(mcData.rank) : 0x8B4513)
+      .setTitle(`📊 ${targetUser.displayName}'s RGC Profile`)
+      .setDescription(`**Welcome to the RGC Hall of Fame!**\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`)
+      .setThumbnail(mcData ? mcData.skinUrl : targetUser.displayAvatarURL())
+      .addFields(
+        { name: '🔄 Revivals', value: `\`${stats.revivals}\``, inline: true },
+        { name: '🎪 Private Events', value: `\`${stats.pe}\``, inline: true },
+        { name: '🏆 Competition Wins', value: `\`${stats.wins}\``, inline: true },
+        { name: '🎁 RGC Gifts', value: `\`${stats.gifts}\``, inline: true },
+        { name: '📈 Total Score', value: `\`${totalScore}\``, inline: true },
+        { name: '🎯 Player Rank', value: playerRank, inline: true }
+      )
+      .setTimestamp()
+      .setFooter({ text: '🎮 RGC Player Database • Fantasy Minecraft Theme', iconURL: 'https://mc-heads.net/avatar/notch/32' });
+
+    // Add Minecraft account info if linked
+    if (mcData) {
+      embed.addFields(
+        { name: '\u200B', value: '**━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━**\n🎮 **Minecraft Account Information**', inline: false },
+        { name: '⚔️ Username', value: `**${mcData.username}**`, inline: true },
+        { name: '👑 Hypixel Rank', value: getRankDisplay(mcData.rank), inline: true },
+        { name: '⭐ Network Level', value: `\`${mcData.networkLevel}\``, inline: true }
+      );
+      
+      if (mcData.karma) {
+        embed.addFields({ name: '💎 Karma', value: `\`${mcData.karma.toLocaleString()}\``, inline: true });
+      }
+      if (mcData.firstLogin) {
+        embed.addFields({ name: '📅 First Login', value: mcData.firstLogin, inline: true });
+      }
+      if (mcData.lastLogin) {
+        embed.addFields({ name: '🕐 Last Login', value: mcData.lastLogin, inline: true });
+      }
+    } else {
+      embed.addFields({ 
+        name: '\u200B', 
+        value: '**━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━**\n🎮 **Minecraft Account**\n❌ Not linked\nUse `/link <username>` to connect your account!', 
+        inline: false 
+      });
+    }
+
+    // Add the fantasy background if available
+    if (backgroundAttachment) {
+      embed.setImage('attachment://background.png');
+      await interaction.editReply({ 
+        embeds: [embed], 
+        files: [backgroundAttachment]
+      });
+    } else {
+      await interaction.editReply({ embeds: [embed] });
+    }
+
+  } catch (error) {
+    console.error('Error in info command:', error);
+    await interaction.editReply({ content: '❌ There was an error generating your profile. Please try again.' });
+  }
 }
 
 async function handleMcInfoCommand(interaction) {

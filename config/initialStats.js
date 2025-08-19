@@ -1,27 +1,4 @@
 // Initial user statistics data
-const initialStats = {
-  "566214525322264584": {"revivals": 1, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "1117852343774486609": {"revivals": 0, "privateEvents": 0, "wins": 3, "rgcGifts": 0},
-  "1115675561356959794": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 1},
-  "535535009138999307": {"revivals": 1, "privateEvents": 0, "wins": 3, "rgcGifts": 0},
-  "794203558802882562": {"revivals": 0, "privateEvents": 0, "wins": 3, "rgcGifts": 0},
-  "640021855960432718": {"revivals": 0, "privateEvents": 0, "wins": 2, "rgcGifts": 0},
-  "1146873734881112245": {"revivals": 0, "privateEvents": 0, "wins": 1, "rgcGifts": 0},
-  "1138932675325685871": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "866775553789345813": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "849697654877249597": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "719580842580598824": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "1120406636827324436": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "972493395879321600": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "965296788631003177": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "1230251892966727680": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "1214310006623821824": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "1108457968894693426": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "948670889695354900": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "1197258654301401129": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "827655004985090128": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "928708267513606154": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0},
-  "700772879067586570": {"revivals": 0, "privateEvents": 0, "wins": 0, "rgcGifts": 0}
-};
+const initialStats = {"566214525322264584":{"revivals":1,"privateEvents":0,"wins":0,"rgcGifts":0},"1117852343774486609":{"revivals":0,"privateEvents":0,"wins":3,"rgcGifts":0},"1115675561356959794":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":4},"535535009138999307":{"revivals":1,"privateEvents":0,"wins":3,"rgcGifts":0},"794203558802882562":{"revivals":0,"privateEvents":0,"wins":4,"rgcGifts":0},"640021855960432718":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"1146230303250186301":{"revivals":2,"privateEvents":0,"wins":0,"rgcGifts":8},"298917946204487683":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":63},"1315278225831628800":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":1},"361288390148227072":{"revivals":2,"privateEvents":0,"wins":1,"rgcGifts":0},"662718055503233044":{"revivals":1,"privateEvents":0,"wins":3,"rgcGifts":0},"715843016492974080":{"revivals":2,"privateEvents":0,"wins":1,"rgcGifts":0},"862909515305320461":{"revivals":0,"privateEvents":2,"wins":0,"rgcGifts":0},"1303125576969879583":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"318172905706094593":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"561902042717749258":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"782334189533003786":{"revivals":0,"privateEvents":0,"wins":3,"rgcGifts":0},"880943230995279903":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"1135589597087281282":{"revivals":2,"privateEvents":0,"wins":0,"rgcGifts":0},"1300197711064203344":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"928364471980785725":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"312594195724500992":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"353218577127571457":{"revivals":0,"privateEvents":0,"wins":3,"rgcGifts":0},"1212874051190792293":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"445758187103322123":{"revivals":0,"privateEvents":1,"wins":0,"rgcGifts":0},"1097506831217197116":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":0},"1231653512547536996":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"741162455111041054":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"393844750870118401":{"revivals":0,"privateEvents":0,"wins":2,"rgcGifts":0},"697145543146733599":{"revivals":0,"privateEvents":0,"wins":1,"rgcGifts":0},"1039212147370119339":{"revivals":0,"privateEvents":0,"wins":0,"rgcGifts":1}};
 
 module.exports = { initialStats };

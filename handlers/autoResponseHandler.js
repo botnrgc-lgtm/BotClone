@@ -1,5 +1,4 @@
 const { autoResponses } = require('../utils/dataManager');
-const { EmbedBuilder } = require('discord.js');
 
 async function handleAutoResponse(message) {
   const guildId = message.guild?.id;
@@ -26,18 +25,7 @@ async function handleAutoResponse(message) {
       }
       
       if (matched) {
-        // Check if response should be an embed (starts with "embed:")
-        if (response.startsWith('embed:')) {
-          const embedContent = response.substring(6).trim();
-          const embed = new EmbedBuilder()
-            .setDescription(embedContent)
-            .setColor(0x5865F2)
-            .setTimestamp();
-          
-          await message.reply({ embeds: [embed] });
-        } else {
-          await message.reply(response);
-        }
+        await message.reply(response);
         break; // Only respond to the first matching trigger
       }
     } catch (error) {
